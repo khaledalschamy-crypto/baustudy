@@ -1,0 +1,258 @@
+ 
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BauStudy">
+<meta name="theme-color" content="#101114">
+<title>BauStudy 2027</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:24px 18px 110px}
+h1{font-size:38px;letter-spacing:-2px;margin:8px 0}
+h2{font-size:21px}
+small,.muted{color:#9699a3}
+.card{background:#1c1e23;border:1px solid #30323a;border-radius:22px;padding:20px;margin:14px 0}
+.hero{background:linear-gradient(135deg,#343943,#191b20)}
+.big{font-size:36px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid .card{margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar{height:8px;background:#34363d;border-radius:20px;overflow:hidden;margin:12px 0}
+.fill{height:100%;background:#79d7a2;border-radius:20px}
+button,input,select,textarea{font:inherit}
+button{border:0;border-radius:12px;padding:13px;background:#343842;color:white;cursor:pointer}
+.primary{background:#79d7a2;color:#10271a;font-weight:700;width:100%}
+input,select,textarea{width:100%;background:#111216;color:white;border:1px solid #383b43;border-radius:12px;padding:12px;margin:8px 0;color-scheme:dark}
+input[type=range]{accent-color:#79d7a2;padding:0}
+input[type=checkbox]{width:24px;height:24px;accent-color:#79d7a2}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#191b20f5;border-top:1px solid #333;padding:12px 5px calc(12px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;font-size:12px;padding:8px 2px;color:#999}
+nav button.active{color:#79d7a2}
+nav span{display:block;font-size:23px;margin-bottom:5px}
+.page{display:none}
+.page.active{display:block}
+.green{color:#79d7a2}
+.timer{text-align:center;font-size:48px;font-variant-numeric:tabular-nums;margin:20px 0}
+hr{border:0;border-top:1px solid #34363d;margin:18px 0}
+</style>
+</head>
+<body>
+<small>JADE HOCHSCHULE · WiSe 2026/27</small>
+<h1>BauStudy<span class="green">.</span></h1>
+<p class="muted">Khaled Alschamy · Bauingenieurwesen</p>
+
+<section id="home" class="page active">
+<div class="card hero" id="nextExam"></div>
+<div class="grid">
+<div class="card"><small>Lernzeit diese Woche</small><p class="big" id="weekly">0 h</p><small>Ziel: 25 Stunden</small></div>
+<div class="card"><small>Gesamtfortschritt</small><p class="big green" id="total">0%</p><small>6 Module</small></div>
+</div>
+<h2>Heute lernen</h2>
+<div id="todayPlan"></div>
+<div class="card">
+<small>DEINE ZUKUNFT</small>
+<h2>Disziplin heute.<br>Erfolg morgen.</h2>
+<p class="muted">Du lernst nicht nur für eine Prüfung. Du lernst für das Leben, das du dir aufbauen willst.</p>
+</div>
+</section>
+
+<section id="plan" class="page">
+<h2>Wochenplan</h2>
+<p class="muted">25 Stunden pro Woche · Ab 18 Uhr</p>
+<div id="weekPlan"></div>
+</section>
+
+<section id="study" class="page">
+<h2>Lerneinheit</h2>
+<div class="card">
+<label>Datum</label>
+<input type="date" id="date">
+<label>Fach</label>
+<select id="subject"></select>
+<div class="timer" id="clock">00:00:00</div>
+<div class="row">
+<button onclick="startTimer()">Start</button>
+<button onclick="pauseTimer()">Pause</button>
+<button onclick="resetTimer()">Reset</button>
+</div>
+<hr>
+<label>Lernzeit in Minuten</label>
+<input type="number" id="minutes" min="0" placeholder="150">
+<div class="row">
+<label for="done">Lerneinheit abgeschlossen</label>
+<input type="checkbox" id="done">
+</div>
+<label>Wie hilfreich war die Einheit?</label>
+<select id="benefit">
+<option>Sehr hilfreich</option>
+<option>Hilfreich</option>
+<option>Teilweise hilfreich</option>
+<option>Nicht hilfreich</option>
+</select>
+<label>Was habe ich gelernt?</label>
+<textarea id="notes" rows="4" placeholder="Themen, Fehler und offene Fragen"></textarea>
+<button class="primary" onclick="saveSession()">Einheit speichern ✓</button>
+<p id="message" class="green"></p>
+</div>
+<h2>Lernverlauf</h2>
+<div id="history"></div>
+</section>
+
+<section id="progress" class="page">
+<h2>Mein Lernfortschritt</h2>
+<p class="muted">Stoffumfang und Verständnis getrennt bewerten.</p>
+<div id="subjects"></div>
+<button class="primary" onclick="exportData()">Datensicherung exportieren</button>
+<p class="muted">Deine Daten werden lokal auf diesem Gerät gespeichert.</p>
+</section>
+
+<section id="exams" class="page">
+<h2>Meine Prüfungen</h2>
+<div id="examList"></div>
+</section>
+
+<nav>
+<button class="active" onclick="show('home',this)"><span>⌂</span>Home</button>
+<button onclick="show('plan',this)"><span>▦</span>Plan</button>
+<button onclick="show('study',this)"><span>◷</span>Lernen</button>
+<button onclick="show('progress',this)"><span>▥</span>Fortschritt</button>
+<button onclick="show('exams',this)"><span>✓</span>Prüfungen</button>
+</nav>
+
+<script>
+const names=[
+'Mathematik I',
+'Baukonstruktion I',
+'Technische Mechanik',
+'Baustoffkunde',
+'Vermessungskunde / Scan2BIM',
+'Wirtschaftswissenschaft'
+];
+const examDates=[18,20,22,25,27,29];
+const goals=[3.75,5,5,5,5,1.25];
+const weekdays=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const plan=[
+[[0,'18:00–19:45'],[2,'20:00–21:15']],
+[[1,'18:00–20:30'],[0,'20:45–22:45']],
+[[4,'18:00–20:30'],[3,'20:45–22:15']],
+[[2,'19:30–22:00']],
+[[1,'18:00–20:30'],[3,'20:45–22:15']],
+[[4,'18:00–20:30'],[2,'20:45–22:00']],
+[[3,'18:00–20:00'],[5,'20:15–21:30']]
+];
+let data;
+try{data=JSON.parse(localStorage.getItem('baustudy2027'))}catch(e){}
+if(!data)data={progress:Array(6).fill(0),understanding:Array(6).fill(0),passed:Array(6).fill(false),sessions:[]};
+
+function save(){
+try{localStorage.setItem('baustudy2027',JSON.stringify(data))}
+catch(e){alert('Speichern nicht möglich. Bitte exportiere deine Daten.')}
+}
+function dateKey(d=new Date()){
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function daysLeft(i){
+let now=new Date();now.setHours(0,0,0,0);
+return Math.round((new Date(2027,0,examDates[i])-now)/86400000);
+}
+function show(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+render();
+window.scrollTo(0,0);
+}
+function render(){
+let next=examDates.findIndex((d,i)=>daysLeft(i)>=0);
+document.getElementById('nextExam').innerHTML=next<0?
+'<h2>Prüfungsphase beendet</h2>':
+'<small>NÄCHSTE PRÜFUNG</small><h2>'+names[next]+'</h2><div class="big">'+daysLeft(next)+' Tage</div><p>'+examDates[next]+'.01.2027</p>';
+let monday=new Date();
+monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+let sunday=new Date(monday);sunday.setDate(sunday.getDate()+6);
+let mins=data.sessions.filter(s=>s.date>=dateKey(monday)&&s.date<=dateKey(sunday)).reduce((a,s)=>a+s.minutes,0);
+document.getElementById('weekly').textContent=(mins/60).toFixed(1)+' h';
+document.getElementById('total').textContent=Math.round(data.progress.reduce((a,b)=>a+b,0)/6)+'%';
+document.getElementById('todayPlan').innerHTML=plan[new Date().getDay()].map(([i,t])=>{
+let done=data.sessions.some(s=>s.date===dateKey()&&s.subject===i&&s.done);
+return '<div class="card row"><div><strong>'+names[i]+'</strong><p class="muted">'+t+'</p></div><span class="green">'+(done?'✓':'○')+'</span></div>';
+}).join('');
+document.getElementById('weekPlan').innerHTML=[1,2,3,4,5,6,0].map(d=>'<div class="card"><h2>'+weekdays[d]+'</h2>'+plan[d].map(([i,t])=>'<p>'+names[i]+'<br><small>'+t+'</small></p>').join('')+'</div>').join('');
+document.getElementById('subjects').innerHTML=names.map((n,i)=>`
+<div class="card">
+<h2>${n}</h2><small>Wochenziel: ${goals[i]} h</small>
+<p>Stoff gelernt: <strong class="green" id="p${i}">${data.progress[i]}%</strong></p>
+<input type="range" min="0" max="100" step="1" value="${data.progress[i]}" oninput="updateProgress(${i},'progress',this.value)">
+<p>Verständnis: <strong class="green" id="u${i}">${data.understanding[i]}%</strong></p>
+<input type="range" min="0" max="100" step="1" value="${data.understanding[i]}" oninput="updateProgress(${i},'understanding',this.value)">
+</div>`).join('');
+document.getElementById('examList').innerHTML=names.map((n,i)=>`
+<div class="card">
+<small>${examDates[i]}. Januar 2027</small>
+<h2>${n}</h2>
+<div class="big green">${daysLeft(i)>=0?daysLeft(i)+' Tage':'Termin vorbei'}</div>
+<div class="bar"><div class="fill" style="width:${data.progress[i]}%"></div></div>
+<div class="row"><label>Bestanden</label><input type="checkbox" ${data.passed[i]?'checked':''} onchange="data.passed[${i}]=this.checked;save()"></div>
+</div>`).join('');
+const history=document.getElementById('history');
+history.replaceChildren();
+data.sessions.slice().reverse().forEach(s=>{
+let c=document.createElement('div');c.className='card';
+let h=document.createElement('strong');h.textContent=names[s.subject]+' '+(s.done?'✓':'○');
+let p=document.createElement('p');p.textContent=s.date+' · '+s.minutes+' min · '+s.benefit;
+let note=document.createElement('p');note.textContent=s.notes;
+c.append(h,p,note);history.append(c);
+});
+}
+function updateProgress(i,k,v){
+data[k][i]=Number(v);
+document.getElementById((k==='progress'?'p':'u')+i).textContent=v+'%';
+save();
+}
+let elapsed=0,started=null;
+function seconds(){return elapsed+(started===null?0:Math.floor((Date.now()-started)/1000))}
+function tick(){
+let s=seconds();
+document.getElementById('clock').textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');
+}
+function startTimer(){if(started===null)started=Date.now();tick()}
+function pauseTimer(){elapsed=seconds();started=null;document.getElementById('minutes').value=Math.round(elapsed/60);tick()}
+function resetTimer(){started=null;elapsed=0;document.getElementById('minutes').value='';tick()}
+setInterval(tick,1000);
+function saveSession(){
+if(started!==null)pauseTimer();
+let minutes=Number(document.getElementById('minutes').value);
+let date=document.getElementById('date').value;
+if(!date||!Number.isFinite(minutes)||minutes<=0){alert('Bitte Datum und Lernzeit eingeben.');return}
+data.sessions.push({
+date,
+subject:Number(document.getElementById('subject').value),
+minutes,
+done:document.getElementById('done').checked,
+benefit:document.getElementById('benefit').value,
+notes:document.getElementById('notes').value
+});
+save();resetTimer();
+document.getElementById('notes').value='';
+document.getElementById('done').checked=false;
+document.getElementById('message').textContent='Gespeichert! Weiter so ✓';
+render();
+}
+function exportData(){
+let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='BauStudy-Backup.json';
+a.click();
+}
+document.getElementById('date').value=dateKey();
+document.getElementById('subject').innerHTML=names.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
+render();
+</script>
+</body>
+</html>
